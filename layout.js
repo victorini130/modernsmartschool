@@ -25,10 +25,6 @@ const Layout = (() => {
         <button id="sidebar-toggle" title="Sidebar">${Config.IC.menu}</button>
         <div class="logo">Modern Smartschool</div>
         <div class="header-center">
-          <div class="search">
-            <span class="search-icon">${Config.IC.search}</span>
-            <input type="text" placeholder="Zoeken..." id="global-search">
-          </div>
           <div class="datetime" id="header-datetime"></div>
         </div>
         <button class="user-btn" id="user-btn" title="Profiel & Instellingen"></button>
@@ -78,9 +74,9 @@ const Layout = (() => {
     const startLink = [...document.querySelectorAll('a')].find(a => a.href?.includes('smartschool.be') && a.textContent.trim().toLowerCase().includes('start'));
     if (startLink) addItem('Smartschool', Config.IC.globe, () => Popup.cFP('start-popup','Smartschool',`<iframe src="${startLink.href}" style="width:100%;height:640px;border:none;border-radius:12px;"></iframe>`,'950px','720px'));
 
-    addSep('Tools');
+    addSep('fun');
     addItem('Game Center', Config.IC.gamepad, createGameCenter);
-    addItem('Chat', Config.IC.chat, () => Popup.cFP('chat-popup','Chat',`<iframe src="https://smartifychat.base44.app" style="width:100%;height:500px;border:none;border-radius:12px;"></iframe>`,'720px','580px'));
+    addItem('temp Chat', Config.IC.chat, () => Popup.cFP('chat-popup','Chat',`<iframe src="https://smartifychat.base44.app" style="width:100%;height:500px;border:none;border-radius:12px;"></iframe>`,'720px','580px'));
     addItem('Leaderboard', Config.IC.trophy, () => {
       const sorted = [...Config.GAMES].map(g=>({...g,score:Utils.gHS(g.id)})).sort((a,b)=>b.score-a.score);
       const rows = sorted.map((s,i)=>`<div style="display:flex;align-items:center;padding:9px 0;border-bottom:1px solid #f1f5f9;gap:10px;"><span style="font-weight:800;width:28px;color:#3b82f6;font-size:.85rem;">#${i+1}</span><span style="flex:1;font-size:.85rem;font-weight:600;color:#1e293b;">${s.name}</span><span style="font-weight:700;font-size:.85rem;color:#475569;">${s.score}</span></div>`).join('');
@@ -94,7 +90,12 @@ const Layout = (() => {
     addItem('Liniaal',      Config.IC.ruler, Tools.createRulerPopup);
     addItem('Timer',        Config.IC.timer, Tools.createTimerPopup);
     addItem('Klok',         Config.IC.clock, Tools.createClockPopup);
-    addItem('Muziek',       Config.IC.music, Tools.createMusicPopup);
+    addItem('Citaten',      Config.IC.quote, Tools.createQuotePopup);
+    addItem('Todo lijst',   Config.IC.todo, Tools.createTodoPopup);
+    addItem('Tekst tools',  Config.IC.type, Tools.createTextToolPopup);
+    addItem('AI Chatbot',   Config.IC.chat, Tools.createAiChatPopup);
+    addItem('chat', Config.IC.chat, Tools.createGlobalChatPopup);    addItem('Kleurenspel',  Config.IC.palette, Tools.createColorGamePopup);
+    addItem('Snelnotities', Config.IC.notes, Tools.createQuickNotesPopup);    addItem('Muziek',       Config.IC.music, Tools.createMusicPopup);
     addItem('Thema',        Config.IC.palette, Tools.createThemePopup);
 
     // Collapse

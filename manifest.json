@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Modern Smartschool",
-  "version": "4.0",
+  "name": "smartify voor smartschool",
+  "version": "4.1",
   "description": "Een compleet vernieuwde Smartschool ervaring met games, tools en personalisatie",
   "browser_specific_settings": {
     "gecko": {
@@ -12,8 +12,8 @@
       }
     }
   },
-  "host_permissions": ["*://*.smartschool.be/*"],
-  "permissions": ["storage", "notifications", "clipboardRead", "clipboardWrite"],
+  "host_permissions": ["*://*.smartschool.be/*", "https://generativelanguage.googleapis.com/*"],
+  "permissions": ["storage", "notifications", "clipboardRead", "clipboardWrite", "identity"],
   "content_scripts": [
     {
       "matches": ["*://*.smartschool.be/*"],

@@ -150,7 +150,388 @@ const Tools = (() => {
   }
 
   function createMusicPopup() {
-    Popup.cFP('music-popup', 'Spotify', `<iframe style="border-radius:12px" src="https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M" width="100%" height="300" frameborder="0" allow="autoplay;clipboard-write;encrypted-media;fullscreen;picture-in-picture"></iframe>`, '500px', '380px', true, Config.IC.music);
+    const connected = Utils.gS('modern_spotify_connected') === 'true';
+    const lastQuery = Utils.gS('modern_spotify_last_query') || '';
+    const content = connected ? `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#1db954,#169c46);color:#fff;">
+          <div style="font-weight:800;margin-bottom:4px;">Spotify verbonden</div>
+          <div style="font-size:.85rem;opacity:.95;">Zoek muziek op Spotify en open direct je resultaten.</div>
+        </div>
+        <div style="padding:12px 14px;border-radius:14px;border:1px solid #e2e8f0;background:#f8fafc;color:#334155;font-size:.9rem;line-height:1.5;">
+          We zijn bezig met een ingebouwde Spotify in de extensie-victorini.
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="spotify-search" class="field-input" value="${Utils.eH(lastQuery)}" placeholder="Zoek een nummer of artiest..." style="flex:1;">
+          <button id="spotify-search-btn" class="btn btn-success">Zoek</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="spotify-open-btn" class="btn btn-ghost" style="flex:1;">Openen in Spotify</button>
+          <button id="spotify-disconnect-btn" class="btn" style="background:#ef4444;color:#fff;">Verbreken</button>
+        </div>
+        <div id="spotify-status" style="font-size:.8rem;color:#64748b;">${lastQuery ? `Laatste zoekopdracht: ${Utils.eH(lastQuery)}` : 'Nog geen zoekopdracht'}</div>
+        <iframe style="border-radius:12px" src="https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M" width="100%" height="300" frameborder="0" allow="autoplay;clipboard-write;encrypted-media;fullscreen;picture-in-picture"></iframe>
+      </div>` : `
+      <div style="display:flex;flex-direction:column;gap:12px;text-align:center;">
+        <div style="padding:16px;border-radius:14px;background:linear-gradient(135deg,#1db954,#169c46);color:#fff;">
+          <div style="font-weight:800;font-size:1rem;margin-bottom:6px;">Spotify verbinden</div>
+          <div style="font-size:.9rem;opacity:.95;">Verbind je Spotify-account om muziek te zoeken en te luisteren vanuit deze popup.</div>
+        </div>
+        <button id="spotify-connect-btn" class="btn btn-success" style="padding:12px 16px;">Verbinden met Spotify</button>
+        <div style="font-size:.8rem;color:#64748b;">Na de verbinding kun je zoeken en direct naar Spotify gaan.</div>
+      </div>`;
+
+    Popup.cFP('music-popup', 'Spotify', content, '520px', '440px', true, Config.IC.music);
+
+    const connectBtn = document.getElementById('spotify-connect-btn');
+    if (connectBtn) {
+      connectBtn.addEventListener('click', () => {
+        Utils.sS('modern_spotify_connected', 'true');
+        createMusicPopup();
+      });
+    }
+
+    const disconnectBtn = document.getElementById('spotify-disconnect-btn');
+    if (disconnectBtn) {
+      disconnectBtn.addEventListener('click', () => {
+        Utils.sS('modern_spotify_connected', 'false');
+        Utils.sS('modern_spotify_last_query', '');
+        createMusicPopup();
+      });
+    }
+
+    const searchInput = document.getElementById('spotify-search');
+    const searchBtn = document.getElementById('spotify-search-btn');
+    const openBtn = document.getElementById('spotify-open-btn');
+    const statusEl = document.getElementById('spotify-status');
+
+    if (searchInput && searchBtn && openBtn && statusEl) {
+      const openSpotifySearch = () => {
+        const query = searchInput.value.trim();
+        if (!query) {
+          statusEl.textContent = 'Typ een nummer of artiest om te zoeken.';
+          return;
+        }
+        Utils.sS('modern_spotify_last_query', query);
+        statusEl.textContent = `Zoekopdracht: ${query}`;
+        window.open(`https://open.spotify.com/search/${encodeURIComponent(query)}`, '_blank', 'noopener,noreferrer');
+      };
+
+      searchBtn.addEventListener('click', openSpotifySearch);
+      openBtn.addEventListener('click', openSpotifySearch);
+      searchInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') openSpotifySearch();
+      });
+    }
+  }
+
+  function createQuotePopup() {
+    const quotes = [
+      { text: 'Kleine stapjes voeren ook tot grote vooruitgang.', author: 'Modern Smartschool' },
+      { text: 'Een rustige geest leert sneller.', author: 'Inspiratie' },
+      { text: 'Plan je dag en je dag plan je leven.', author: 'Zelfontwikkeling' },
+      { text: 'Focus is de sleutel tot resultaat.', author: 'Productiviteit' }
+    ];
+    const index = Utils.gI('modern_quote_index') % quotes.length;
+    Utils.sI('modern_quote_index', (index + 1) % quotes.length);
+    const quote = quotes[index];
+
+    const p = Popup.cFP('quote-popup', 'Citaten', `
+      <div style="text-align:center;padding:6px 0;">
+        <div style="font-size:1.05rem;font-weight:700;color:#1e293b;margin-bottom:10px;line-height:1.5;">“${Utils.eH(quote.text)}”</div>
+        <div style="color:#64748b;font-size:.9rem;">— ${Utils.eH(quote.author)}</div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;">
+        <button id="quote-new-btn" class="btn btn-success">Nieuwe quote</button>
+        <button id="quote-copy-btn" class="btn btn-ghost">Kopiëren</button>
+      </div>`, '420px', 'auto', true, Config.IC.quote);
+
+    p.querySelector('#quote-new-btn').addEventListener('click', createQuotePopup);
+    p.querySelector('#quote-copy-btn').addEventListener('click', () => {
+      navigator.clipboard.writeText(`“${quote.text}” — ${quote.author}`).catch(() => {});
+    });
+  }
+
+  function createTodoPopup() {
+    const key = 'modern_todo_items';
+    let items = [];
+    try { items = JSON.parse(Utils.gS(key) || '[]'); } catch { items = []; }
+
+    const saveItems = () => Utils.sS(key, JSON.stringify(items));
+    const renderItems = listEl => {
+      if (!listEl) return;
+      if (!items.length) {
+        listEl.innerHTML = '<div style="padding:10px;border-radius:12px;background:#f8fafc;color:#64748b;text-align:center;">Nog geen taken.</div>';
+        return;
+      }
+      listEl.innerHTML = items.map((item, index) => `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;background:${item.done ? '#f0fdf4' : '#fff'};">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;">
+            <input type="checkbox" ${item.done ? 'checked' : ''} data-index="${index}">
+            <span style="text-decoration:${item.done ? 'line-through' : 'none'};color:${item.done ? '#64748b' : '#1e293b'};">${Utils.eH(item.text)}</span>
+          </label>
+          <button class="todo-delete-btn" data-index="${index}" style="border:none;background:none;color:#ef4444;cursor:pointer;">${Config.IC.trash}</button>
+        </div>`).join('');
+
+      listEl.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener('change', e => {
+        const idx = parseInt(e.target.dataset.index, 10);
+        if (!Number.isNaN(idx)) {
+          items[idx].done = e.target.checked;
+          saveItems();
+          renderItems(listEl);
+        }
+      }));
+
+      listEl.querySelectorAll('.todo-delete-btn').forEach(btn => btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.index, 10);
+        if (!Number.isNaN(idx)) {
+          items.splice(idx, 1);
+          saveItems();
+          renderItems(listEl);
+        }
+      }));
+    };
+
+    Popup.cFP('todo-popup', 'Todo lijst', `
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input id="todo-input" class="field-input" placeholder="Nieuwe taak..." style="flex:1;">
+        <button id="todo-add-btn" class="btn btn-success">Toevoegen</button>
+      </div>
+      <div id="todo-list" style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto;"></div>`, '420px', '420px', true, Config.IC.todo);
+
+    const listEl = document.getElementById('todo-list');
+    const inputEl = document.getElementById('todo-input');
+    const addBtn = document.getElementById('todo-add-btn');
+    const addTask = () => {
+      const text = inputEl?.value.trim();
+      if (!text) return;
+      items.push({ text, done: false });
+      saveItems();
+      inputEl.value = '';
+      renderItems(listEl);
+    };
+
+    addBtn?.addEventListener('click', addTask);
+    inputEl?.addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+    renderItems(listEl);
+  }
+
+  function createTextToolPopup() {
+    Popup.cFP('texttool-popup', 'Tekst tools', `
+      <textarea id="texttool-input" class="field-input" style="height:180px;resize:none;" placeholder="Typ hier je tekst..."></textarea>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px;">
+        <button class="texttool-btn" data-action="upper">Uppercase</button>
+        <button class="texttool-btn" data-action="lower">Lowercase</button>
+        <button class="texttool-btn" data-action="reverse">Omgekeerd</button>
+        <button class="texttool-btn" data-action="clear">Wissen</button>
+      </div>
+      <div id="texttool-info" style="margin-top:10px;font-size:.8rem;color:#64748b;">0 tekens</div>`, '440px', 'auto', true, Config.IC.type);
+
+    const input = document.getElementById('texttool-input');
+    const info = document.getElementById('texttool-info');
+    const updateInfo = () => {
+      if (!input || !info) return;
+      info.textContent = `${input.value.length} tekens`;
+    };
+    input?.addEventListener('input', updateInfo);
+    updateInfo();
+
+    const popup = document.getElementById('texttool-popup');
+    popup?.querySelectorAll('.texttool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        if (!input) return;
+        const value = input.value;
+        if (action === 'upper') input.value = value.toUpperCase();
+        else if (action === 'lower') input.value = value.toLowerCase();
+        else if (action === 'reverse') input.value = value.split('').reverse().join('');
+        else if (action === 'clear') input.value = '';
+        updateInfo();
+      });
+    });
+  }
+
+  function createColorGamePopup() {
+    const colors = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+    let score = 0;
+    let target = colors[Math.floor(Math.random() * colors.length)];
+
+    const render = () => {
+      const html = `
+        <div style="text-align:center;display:flex;flex-direction:column;gap:12px;">
+          <div style="font-size:1rem;font-weight:800;color:#1e293b;">Kleurenspel</div>
+          <div style="font-size:.9rem;color:#64748b;">Klik op de kleur die overeenkomt met de tekst.</div>
+          <div style="font-size:1.3rem;font-weight:800;letter-spacing:.1em;color:${target};">${target.toUpperCase()}</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+            ${colors.map(c => `<button class="color-game-btn" data-color="${c}" style="height:50px;border:none;border-radius:12px;background:${c};cursor:pointer;box-shadow:0 4px 12px ${c}40;"></button>`).join('')}
+          </div>
+          <div style="font-size:.9rem;font-weight:700;color:#475569;">Score: ${score}</div>
+        </div>`;
+      const popup = document.getElementById('color-game-popup');
+      if (popup) popup.querySelector('.floating-body').innerHTML = html;
+      popup?.querySelectorAll('.color-game-btn').forEach(btn => btn.addEventListener('click', () => {
+        const selected = btn.dataset.color;
+        if (selected === target) {
+          score += 1;
+          target = colors[Math.floor(Math.random() * colors.length)];
+          render();
+        } else {
+          score = Math.max(0, score - 1);
+          render();
+        }
+      }));
+    };
+
+    Popup.cFP('color-game-popup', 'Kleurenspel', '<div></div>', '360px', 'auto', true, Config.IC.palette);
+    render();
+  }
+
+  function createQuickNotesPopup() {
+    const key = 'modern_quick_notes';
+    let notes = Utils.gS(key) || '';
+
+    Popup.cFP('quick-notes-popup', 'Snelnotities', `
+      <textarea id="quick-notes-input" class="field-input" style="height:220px;resize:none;" placeholder="Schrijf een snelle notitie..."></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+        <span style="font-size:.75rem;color:#64748b;">Auto-opgeslagen</span>
+        <button id="quick-notes-clear" class="btn btn-ghost" style="font-size:.75rem;">Wissen</button>
+      </div>`, '420px', '300px', true, Config.IC.notes);
+
+    const input = document.getElementById('quick-notes-input');
+    if (input) {
+      input.value = notes;
+      input.addEventListener('input', () => Utils.sS(key, input.value));
+    }
+    document.getElementById('quick-notes-clear')?.addEventListener('click', () => {
+      if (input) input.value = '';
+      Utils.sS(key, '');
+    });
+  }
+
+  function createAiChatPopup() {
+    const storageKey = 'modern_ai_chat_history';
+    const apiKeyStorageKey = 'modern_gemini_api_key';
+    let history = [];
+    try { history = JSON.parse(Utils.gS(storageKey) || '[]'); } catch { history = []; }
+
+    const saveHistory = () => Utils.sS(storageKey, JSON.stringify(history));
+
+    const popup = Popup.cFP('ai-chatbot-popup', 'AI Chatbot', `
+      <div style="display:flex;flex-direction:column;height:100%;gap:10px;">
+        <div style="display:flex;gap:8px;margin-bottom:4px;">
+          <input id="ai-chatbot-apikey" class="field-input" type="password" placeholder="Gemini API-key" style="flex:1;">
+          <button id="ai-chatbot-savekey" class="btn btn-ghost">Opslaan</button>
+        </div>
+        <div id="ai-chatbot-status" style="font-size:.75rem;color:#64748b;">Voer je Gemini API-key in om te beginnen.</div>
+        <div id="ai-chatbot-messages" style="flex:1;display:flex;flex-direction:column;gap:8px;overflow:auto;padding-right:4px;"></div>
+        <div style="display:flex;gap:8px;">
+          <input id="ai-chatbot-input" class="field-input" placeholder="Stel een vraag of typ een opdracht..." style="flex:1;">
+          <button id="ai-chatbot-send" class="btn btn-success">Verstuur</button>
+        </div>
+      </div>`, '480px', '480px', true, Config.IC.chat);
+
+    const msgBox = popup.querySelector('#ai-chatbot-messages');
+    const input = popup.querySelector('#ai-chatbot-input');
+    const sendBtn = popup.querySelector('#ai-chatbot-send');
+    const apiKeyInput = popup.querySelector('#ai-chatbot-apikey');
+    const saveKeyBtn = popup.querySelector('#ai-chatbot-savekey');
+    const statusBox = popup.querySelector('#ai-chatbot-status');
+
+    const setStatus = text => { if (statusBox) statusBox.textContent = text; };
+
+    const renderMessages = () => {
+      if (!msgBox) return;
+      if (!history.length) {
+        msgBox.innerHTML = '<div style="padding:12px 14px;border-radius:12px;background:#f8fafc;color:#64748b;">Welkom! Stel een vraag of laat me je helpen met een tool.</div>';
+        return;
+      }
+      msgBox.innerHTML = history.map(item => `
+        <div style="display:flex;justify-content:${item.role === 'user' ? 'flex-end' : 'flex-start'};">
+          <div style="max-width:82%;padding:10px 12px;border-radius:14px;background:${item.role === 'user' ? '#3b82f6' : '#f1f5f9'};color:${item.role === 'user' ? '#fff' : '#1e293b'};box-shadow:0 2px 10px rgba(0,0,0,.04);">
+            ${Utils.eH(item.text)}
+          </div>
+        </div>`).join('');
+      msgBox.scrollTop = msgBox.scrollHeight;
+    };
+
+    const loadApiKey = () => {
+      const saved = Utils.gS(apiKeyStorageKey).trim();
+      if (apiKeyInput && saved) apiKeyInput.value = saved;
+    };
+
+    const saveApiKey = () => {
+      const key = apiKeyInput?.value.trim();
+      if (!key) {
+        setStatus('Voer een Gemini API-key in voordat je begint.');
+        return;
+      }
+      Utils.sS(apiKeyStorageKey, key);
+      setStatus('Gemini API-key opgeslagen.');
+    };
+
+    const sendMessage = async () => {
+      const text = input?.value.trim();
+      const apiKey = Utils.gS(apiKeyStorageKey).trim();
+      if (!text) return;
+      if (!apiKey) {
+        setStatus('Voeg eerst je Gemini API-key toe.');
+        return;
+      }
+
+      history.push({ role: 'user', text });
+      saveHistory();
+      renderMessages();
+      setStatus('Bezig met reageren via Gemini...');
+      sendBtn.disabled = true;
+      input.disabled = true;
+
+      try {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: history.slice(-12).map(item => ({
+              role: item.role === 'user' ? 'user' : 'model',
+              parts: [{ text: item.text }]
+            })),
+            generationConfig: { temperature: 0.7 }
+          })
+        });
+
+        const data = await response.json();
+        const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'Ik kon geen antwoord ophalen van Gemini.';
+        history.push({ role: 'assistant', text: aiText });
+        saveHistory();
+        renderMessages();
+        setStatus('Antwoord ontvangen van Gemini.');
+      } catch (err) {
+        history.push({ role: 'assistant', text: 'Er ging iets mis bij het ophalen van het antwoord van Gemini.' });
+        saveHistory();
+        renderMessages();
+        setStatus('Kon geen verbinding maken met Gemini.');
+      } finally {
+        input.value = '';
+        input.disabled = false;
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    };
+
+    saveKeyBtn?.addEventListener('click', saveApiKey);
+    sendBtn?.addEventListener('click', () => { sendMessage(); });
+    input?.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
+    loadApiKey();
+    renderMessages();
+  }
+
+  function createGlobalChatPopup() {
+    Popup.cFP('global-chat-popup', 'Globale chat', `
+      <div style="display:flex;align-items:center;justify-content:center;height:100%;padding:20px;text-align:center;">
+        <div style="max-width:320px;">
+          <div style="font-size:1.05rem;font-weight:800;color:#1e293b;margin-bottom:10px;">Globale chat is nog niet beschikbaar</div>
+          <div style="font-size:.95rem;color:#64748b;line-height:1.5;">We werken eraan - victorini</div>
+        </div>
+      </div>`, '420px', '260px', true, Config.IC.chat);
   }
 
   function createThemePopup() {
@@ -184,5 +565,5 @@ const Tools = (() => {
     });
   }
 
-  return { createTimerPopup, createCalcPopup, createNotesPopup, createRulerPopup, createClockPopup, createMusicPopup, createThemePopup };
+  return { createTimerPopup, createCalcPopup, createNotesPopup, createRulerPopup, createClockPopup, createQuotePopup, createTodoPopup, createTextToolPopup, createColorGamePopup, createQuickNotesPopup, createAiChatPopup, createGlobalChatPopup, createMusicPopup, createThemePopup };
 })();
